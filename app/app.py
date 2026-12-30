@@ -701,6 +701,17 @@ def page_customer():
     c.metric("HISTORICAL MONETARY VALUE", money(customer["Monetary"]))
     d.metric("RECENCY", f"{customer['Recency']:.0f} days")
 
+    sales = DATA["sales"]
+    end = pd.Timestamp(cutoff)
+    dates = pd.to_datetime(sales["InvoiceDate"])
+    mine = sales[(sales["Customer ID"].map(normalize_id) == normalize_id(selected_id))
+                 & (dates >= end - pd.Timedelta(days=90)) & (dates < end)]
+    spend = max(0.0, float((mine["Quantity"] * mine["Price"]).sum()))
+    ev = probability * 0.25 * 0.30 * spend - 15
+    x, y = st.columns(2)
+    x.metric("EXPECTED NET VALUE", f"£{ev:,.2f}")
+    y.metric("DECISION", "TARGET" if ev > 0 else "SKIP")
+    st.caption("Assumes 25% save rate, 30% margin, £15 cost; ignores the capacity limit.")
     section("01 / CUSTOMER PROFILE")
     profile = pd.DataFrame({
         "Metric": ["Country", "Frequency", "Monetary", "Total quantity", "Product variety", "Active days", "Average order value", "Customer tenure"],
