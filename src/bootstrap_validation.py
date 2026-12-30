@@ -40,7 +40,7 @@ def calculate_profit(sample):
 
     total_cost = len(targeted) * RETENTION_COST
 
-    gross_value = targeted["Expected_Gross_Value"].sum()
+    gross_value = (targeted["Actual_Churn"] * SAVE_RATE * PROFIT_MARGIN * targeted["Expected_Spend_90D"]).sum()
 
     return gross_value - total_cost
 

@@ -61,6 +61,7 @@ def clean_dataset():
 
     # Remove exact duplicates
     before = len(df)
+    rev0 = df["Revenue"].sum()
     df = df.drop_duplicates(
         subset=[
             "Invoice", "StockCode", "Description",
@@ -72,7 +73,7 @@ def clean_dataset():
     add_audit(
         "Exact duplicates removed",
         before - len(df),
-        0
+        rev0 - df["Revenue"].sum()
     )
 
     # Identify transaction categories
@@ -152,7 +153,8 @@ def clean_dataset():
         PROCESSED_DIR / "cleaned_sales.csv",
         index=False
     )
-
+    for _, r in category_summary.query("Transaction_Category != 'VALID_SALE'").iterrows():
+        add_audit("Removed: " + r["Transaction_Category"], r["Rows"], r["Revenue"])
     # Save audit summary
     add_audit(
         "Final valid sales",

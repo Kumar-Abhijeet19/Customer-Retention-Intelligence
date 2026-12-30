@@ -106,6 +106,7 @@ def main():
             * data["Expected_Spend_90D"]
         )
 
+        data["Realised_Gross"] = data["Actual_Churn"] * SAVE_RATE * PROFIT_MARGIN * data["Expected_Spend_90D"]
         # Expected net value per contacted customer
         data["Expected_Net_Value"] = (
             data["Expected_Gross_Value"]
@@ -142,7 +143,7 @@ def main():
             total_cost = len(targeted) * RETENTION_COST
 
             expected_gross_value = (
-                targeted["Expected_Gross_Value"].sum()
+                targeted["Realised_Gross"].sum()
             )
 
             expected_net_profit = (

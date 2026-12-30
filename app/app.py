@@ -588,7 +588,7 @@ def page_retention():
     p["Expected_Net_Value"] = p["Expected_Gross_Value"] - cost
 
     count = max(1, int(np.ceil(len(p) * capacity)))
-    ranked = p.nlargest(count, "Expected_Net_Value").copy()
+    ranked = p[p["Expected_Net_Value"] > 0].nlargest(count, "Expected_Net_Value").copy()
     gross = ranked["Expected_Gross_Value"].sum()
     total_cost = len(ranked) * cost
     net = gross - total_cost
@@ -601,7 +601,19 @@ def page_retention():
     d.metric("EXPECTED ROI", f"{roi:.1f}%" if pd.notna(roi) else "N/A")
 
     st.caption("This is a scenario estimate. Save rate and margin are assumptions, not measured treatment effects.")
-
+    
+    last = sales_local[sales_local["InvoiceDate"] < cutoff_ts].groupby("Customer ID")["InvoiceDate"].max()
+    p["Recency"] = (cutoff_ts - p["Customer ID"].map(last)).dt.days
+    rows = []
+    for name, g in [("Recency", p.nlargest(count, "Recency")),
+                    ("Churn only", p.nlargest(count, "Predicted_Churn_Probability")),
+                    ("Expected value", ranked)]:
+        profit = (g["Actual_Churn"] * save_rate * margin * g["Expected_Spend"] - cost).sum()
+        spent = cost * len(g)
+        rows.append({"Policy": name, "Targeted": len(g), "Net profit (£)": round(profit),
+                     "ROI": f"{profit / spent:.0%}" if spent else "N/A"})
+    st.markdown("#### Test-window result (actual churn)")
+    st.dataframe(pd.DataFrame(rows), hide_index=True)
     section("01 / CUSTOMER VALUE DISTRIBUTION")
     fig = px.histogram(p, x="Expected_Net_Value", nbins=40, color_discrete_sequence=[THEME["amber"]], title="Expected net value across scored customers")
     fig.add_vline(x=0, line_dash="dash", line_color=THEME["red"])

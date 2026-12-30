@@ -32,7 +32,7 @@ def build_churn_dataset():
     cutoffs = pd.date_range(
         start=START_CUTOFF,
         end=END_CUTOFF,
-        freq="MS"
+        freq="3MS"
     )
 
     all_snapshots = []
